@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>폭스러닝센터 - 오늘의 발견 여정</title>
+    <!-- Pretendard Font -->
+    <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root {
+            /* Brand Palette */
+            --fox-orange: #FF5A1F;
+            --fox-dark: #1A1A1A;
+            --bg-base: #FDFDFD;
+            --bg-active: #FFFFFF;
+            
+            /* Lab Colors */
+            --lab-ai: #5D5FEF;
+            --lab-lang: #F2994A;
+            --lab-art: #EB5757;
+            --lab-music: #27AE60;
+        }
+
+        /* 1. Reset & Global Typography */
+        body {
+            font-family: 'Pretendard', sans-serif;
+            background-color: var(--bg-base);
+            color: var(--fox-dark);
+            margin: 0;
+            padding: 0;
+            overflow: hidden; /* 1080x1920 Fixed */
+            height: 100vh;
+            width: 100vw;
+            word-break: keep-all;
+            -webkit-font-smoothing: antialiased;
+            user-select: none;
+        }
+
+        /* 2. Layout Structure */
+        .wrapper {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            padding: 3vh 4vw;
+        }
+
+        /* 3. Header Styling */
+        header {
+            flex: 0 0 auto;
+            margin-bottom: 2vh;
+            border-bottom: 4px solid var(--fox-dark);
+            padding-bottom: 2vh;
+        }
+
+        /* 4. Schedule List Styling */
+        .schedule-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+            overflow-y: auto;
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+            padding-bottom: 2vh;
+        }
+        .schedule-container::-webkit-scrollbar { display: none; }
+
+        .schedule-item {
+            display: flex;
+            align-items: stretch;
+            padding: 1.8vh 1.5vw;
+            margin-bottom: 1.5vh;
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.5);
+            border: 1px solid rgba(0,0,0,0.05);
+            transition: all 0.6s cubic-bezier(0.25, 0.8, 0.25, 1);
+            opacity: 0.5;
+            transform: scale(0.98);
+        }
+
+        /* ACTIVE STATE Styling */
+        .schedule-item.active {
+            background: var(--bg-active);
+            border: 3px solid var(--fox-dark);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.08);
+            opacity: 1;
+            transform: scale(1.02);
+            z-index: 10;
+        }
+
+        /* 5. Lab Grid (Research Institutes) */
+        .lab-grid {
+            display: none;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-top: 2vh;
+            animation: expandGrid 0.6s ease-out forwards;
+        }
+        
+        .schedule-item.active .lab-grid {
+            display: grid;
+        }
+
+        .lab-badge {
+            display: flex;
+            flex-direction: row; 
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            padding: 2vh 1vw;
+            border-radius: 16px;
+            text-align: center;
+            color: white;
+            font-weight: 800;
+            font-size: 1.4rem; 
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            transition: transform 0.2s;
+        }
+
+        @keyframes expandGrid {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* 6. Question Box */
+        .question-box {
+            display: none;
+            margin-top: 1.5vh;
+            padding: 1.5vh 1.5vw;
+            background-color: #FFF4E6;
+            border-left: 6px solid var(--fox-orange);
+            border-radius: 6px;
+            font-size: 1.2rem;
+            color: #D9601A;
+            font-weight: 700;
+        }
+        .schedule-item.active .question-box {
+            display: block;
+            animation: fadeIn 0.8s ease;
+        }
+
+        /* 7. Column Layouts */
+        .time-col {
+            width: 180px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            border-right: 2px solid #EEE;
+            margin-right: 30px;
+            text-align: right;
+            padding-right: 30px;
+        }
+        
+        /* Fullscreen Button */
+        .fs-btn {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            opacity: 0.1;
+            cursor: pointer;
+            z-index: 9999;
+            padding: 10px;
+            background: black;
+            border-radius: 50%;
+            color: white;
+        }
+        .fs-btn:hover { opacity: 0.8; }
+
+        /* Start Overlay */
+        #start-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(255, 255, 255, 0.95);
+            z-index: 9999;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            cursor: pointer;
+        }
+        .pulse-icon { animation: pulse 2s infinite; }
+        @keyframes pulse {
+            0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 90, 31, 0.7); }
+            70% { transform: scale(1.1); box-shadow: 0 0 0 20px rgba(255, 90, 31, 0); }
+            100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 90, 31, 0); }
+        }
+
+    </style>
+</head>
+<body>
+
+    <!-- Start Overlay -->
+    <div id="start-overlay" onclick="startApp()">
+        <div class="w-20 h-20 bg-orange-600 rounded-full flex items-center justify-center text-white text-4xl shadow-lg pulse-icon mb-6">
+            ▶
+        </div>
+        <h1 class="text-4xl font-bold text-gray-800 mb-2">터치하여 시작하기</h1>
+        <p class="text-xl text-gray-500">화면을 터치하면 전체화면으로 실행됩니다.</p>
+    </div>
+
+    <div class="wrapper">
+        <!-- HEADER -->
+        <header class="flex justify-between items-end">
+            <div>
+                <div class="flex items-center gap-3 mb-3">
+                    <span class="w-4 h-4 bg-orange-600 rounded-full"></span>
+                    <span class="text-gray-500 font-bold tracking-widest text-lg">FOX LEARNING CENTER</span>
+                </div>
+                <!-- One Line Title -->
+                <h1 class="text-7xl font-black text-gray-900 tracking-tight leading-none whitespace-nowrap">
+                    오늘의 발견 여정
+                </h1>
+            </div>
+            
+            <!-- Clock & Status -->
+            <div class="text-right">
+                <div class="bg-gray-900 text-white px-8 py-5 rounded-2xl shadow-xl">
+                    <div id="current-date" class="text-xl font-medium opacity-80 mb-1">YYYY.MM.DD (Day)</div>
+                    <div id="current-time" class="text-8xl font-bold tracking-tighter leading-none font-variant-numeric: tabular-nums;">00:00</div>
+                </div>
+                <!-- Dynamic Status Badge -->
+                <div class="mt-4 flex justify-end">
+                    <div id="status-container" class="px-5 py-2 bg-gray-100 text-gray-500 font-bold rounded-full text-xl flex items-center gap-2 shadow-sm transition-colors duration-300">
+                        <span id="status-dot" class="w-3 h-3 bg-gray-400 rounded-full"></span>
+                        <span id="status-text">준비 중</span>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- SCHEDULE BODY -->
+        <div class="schedule-container" id="schedule-list">
+            <!-- Content injected by JS -->
+        </div>
+    </div>
+
+    <!-- Fullscreen Trigger -->
+    <button class="fs-btn" onclick="toggleFullScreen()">
+        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+    </button>
+
+    <script>
+        // --- 1. Data Structure ---
+        const scheduleData = [
+            { 
+                start: "08:30", end: "09:30", title: "오늘의 활동 확인", type: "준비", 
+                desc: "하루의 여정을 미리 그려보는 시간",
+                question: "오늘 기분은 어떤 색깔인가요?", icon: "👋"
+            },
+            { 
+                start: "09:30", end: "09:50", title: "틈새 활동 (자기주도탐구)", type: "발견", 
+                desc: "자유롭게 질문을 찾아내는 시간",
+                question: "주변에서 새로운 질문을 찾아볼까요?", icon: "🔍"
+            },
+            { 
+                start: "09:50", end: "12:30", title: "연구소 활동", type: "몰입", 
+                desc: "어떤 연구소에서 탐험할까요?", 
+                question: "가장 먼저 가보고 싶은 곳은 어디인가요?", 
+                icon: "🧪", hasLabs: true 
+            },
+            { 
+                start: "12:30", end: "13:10", title: "점심 시간", type: "휴식", /* Updated to 12:30 */
+                desc: "맛있는 에너지 충전",
+                question: "맛있는 음식으로 에너지를 채워요!", icon: "🍱"
+            },
+            { 
+                start: "13:10", end: "14:00", title: "틈새 활동 (자기주도탐구)", type: "창의", 
+                desc: "스스로 만드는 놀이 규칙",
+                question: "친구들과 새로운 규칙을 만들어볼까요?", icon: "🧩"
+            },
+            { 
+                start: "14:00", end: "16:00", title: "연구소 활동", type: "몰입", 
+                desc: "어떤 연구소에서 탐험할까요?", 
+                question: "오전과 다른 발견을 해볼까요?", icon: "🔬", hasLabs: true 
+            },
+            { 
+                start: "16:00", end: "16:20", title: "간식 시간", type: "충전", 
+                desc: "달콤한 휴식과 대화",
+                question: "달콤한 간식 먹고 힘내볼까요?", icon: "🍩", isSpecial: true 
+            },
+            { 
+                start: "16:20", end: "19:00", title: "연구소 활동", type: "몰입", 
+                desc: "어떤 연구소에서 탐험할까요?", 
+                question: "오늘 발견한 것을 친구에게 이야기해볼까요?", icon: "🚀", hasLabs: true 
+            }
+        ];
+
+        // --- 2. Utils ---
+        function getDayName(date) {
+            const days = ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'];
+            return days[date.getDay()];
+        }
+        function formatTime(date) {
+            let h = date.getHours();
+            let m = date.getMinutes();
+            return `${h < 10 ? '0' + h : h}:${m < 10 ? '0' + m : m}`;
+        }
+        function timeToMinutes(timeStr) {
+            const [h, m] = timeStr.split(':').map(Number);
+            return h * 60 + m;
+        }
+
+        // 전체화면 및 시작 함수 (오류 처리 추가)
+        async function startApp() {
+            const doc = document.documentElement;
+            
+            try {
+                if (doc.requestFullscreen) {
+                    await doc.requestFullscreen();
+                } else if (doc.webkitRequestFullscreen) {
+                    await doc.webkitRequestFullscreen();
+                }
+            } catch (err) {
+                console.log("전체화면 모드를 사용할 수 없습니다 (브라우저 정책 또는 권한 문제):", err);
+            }
+            
+            document.getElementById('start-overlay').style.display = 'none';
+        }
+
+        function toggleFullScreen() {
+             const doc = document.documentElement;
+             if (!document.fullscreenElement) {
+                if(doc.requestFullscreen) doc.requestFullscreen().catch(err => console.log(err));
+                else if(doc.webkitRequestFullscreen) doc.webkitRequestFullscreen();
+            } else {
+                if (document.exitFullscreen) document.exitFullscreen();
+            }
+        }
+
+        // --- 3. Render ---
+        const listEl = document.getElementById('schedule-list');
+        
+        function render() {
+            listEl.innerHTML = '';
+            scheduleData.forEach((item, index) => {
+                let labHtml = '';
+                if(item.hasLabs) {
+                    labHtml = `
+                        <div class="lab-grid">
+                            <div class="lab-badge" style="background: var(--lab-ai);">
+                                <span class="text-4xl">🤖</span> <span>AI 연구소</span>
+                            </div>
+                            <div class="lab-badge" style="background: var(--lab-lang);">
+                                <span class="text-4xl">💬</span> <span>언어 연구소</span>
+                            </div>
+                            <div class="lab-badge" style="background: var(--lab-art);">
+                                <span class="text-4xl">🎨</span> <span>미술 연구소</span>
+                            </div>
+                            <div class="lab-badge" style="background: var(--lab-music);">
+                                <span class="text-4xl">🎵</span> <span>음악 연구소</span>
+                            </div>
+                        </div>
+                    `;
+                }
+
+                let questionHtml = item.question ? 
+                    `<div class="question-box">💡 ${item.question}</div>` : '';
+
+                const html = `
+                    <div id="sch-${index}" class="schedule-item">
+                        <div class="time-col">
+                            <span class="text-4xl font-bold text-gray-400 time-text">${item.start}</span>
+                            <span class="text-lg font-bold text-gray-400 mt-2 type-text">${item.type}</span>
+                        </div>
+                        <div class="flex-1 flex flex-col justify-center py-1 pl-4">
+                            <div class="flex items-center gap-4">
+                                <div>
+                                    <h3 class="text-5xl font-extrabold text-gray-800 tracking-tight title-text leading-tight mb-2">
+                                        ${item.title}
+                                    </h3>
+                                    <p class="text-2xl text-gray-500 font-bold desc-text">${item.desc}</p>
+                                </div>
+                                <span class="text-6xl opacity-30 grayscale icon-area ml-auto mr-4">${item.icon}</span>
+                            </div>
+                            ${questionHtml}
+                            ${labHtml}
+                        </div>
+                    </div>
+                `;
+                listEl.insertAdjacentHTML('beforeend', html);
+            });
+        }
+
+        // --- 4. Loop & Logic ---
+        function update() {
+            const now = new Date();
+            // Clock
+            document.getElementById('current-time').innerText = formatTime(now);
+            document.getElementById('current-date').innerText = 
+                `${now.getFullYear()}.${String(now.getMonth()+1).padStart(2,'0')}.${String(now.getDate()).padStart(2,'0')} ${getDayName(now)}`;
+
+            // Active Logic
+            const curMin = now.getHours() * 60 + now.getMinutes();
+            let activeFound = false;
+            let currentStatus = "준비 중";
+
+            scheduleData.forEach((item, index) => {
+                const startMin = timeToMinutes(item.start);
+                const endMin = timeToMinutes(item.end);
+                const el = document.getElementById(`sch-${index}`);
+                
+                if (curMin >= startMin && curMin < endMin) {
+                    activeFound = true;
+                    if (item.title.includes("연구소")) currentStatus = "연구소 활동 중 🧪";
+                    else if (item.title.includes("틈새")) currentStatus = "틈새 활동 중 🔍";
+                    else if (item.title.includes("점심")) currentStatus = "점심 시간 🍱";
+                    else if (item.title.includes("간식")) currentStatus = "간식 시간 🍩";
+                    else currentStatus = `${item.title} 중`;
+
+                    if (!el.classList.contains('active')) {
+                        // Reset all
+                        document.querySelectorAll('.schedule-item').forEach(e => {
+                            e.classList.remove('active');
+                            e.querySelector('.time-text').classList.remove('text-orange-600');
+                            e.querySelector('.time-text').classList.add('text-gray-400');
+                            e.querySelector('.type-text').classList.remove('text-orange-500');
+                            e.querySelector('.type-text').classList.add('text-gray-400');
+                            e.querySelector('.icon-area').classList.add('grayscale', 'opacity-30');
+                        });
+                        
+                        // Activate current
+                        el.classList.add('active');
+                        el.querySelector('.time-text').classList.remove('text-gray-400');
+                        el.querySelector('.time-text').classList.add('text-orange-600');
+                        el.querySelector('.type-text').classList.remove('text-gray-400');
+                        el.querySelector('.type-text').classList.add('text-orange-500');
+                        el.querySelector('.icon-area').classList.remove('grayscale', 'opacity-30');
+                        
+                        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }
+                } else {
+                    el.classList.remove('active');
+                    el.querySelector('.time-text').classList.add('text-gray-400');
+                    el.querySelector('.time-text').classList.remove('text-orange-600');
+                    el.querySelector('.type-text').classList.add('text-gray-400');
+                    el.querySelector('.type-text').classList.remove('text-orange-500');
+                    el.querySelector('.icon-area').classList.add('grayscale', 'opacity-30');
+                }
+            });
+
+            // Status Badge Update
+            const stContainer = document.getElementById('status-container');
+            const stText = document.getElementById('status-text');
+            const stDot = document.getElementById('status-dot');
+
+            stText.innerText = activeFound ? currentStatus : "오늘의 여정 준비 중";
+            stContainer.className = `px-5 py-2 font-bold rounded-full text-xl flex items-center gap-2 shadow-sm transition-colors duration-300 ${activeFound ? "bg-orange-100 text-orange-700" : "bg-gray-100 text-gray-500"}`;
+            stDot.className = `w-3 h-3 rounded-full ${activeFound ? "bg-orange-600 animate-pulse" : "bg-gray-400"}`;
+        }
+
+        // Init
+        render();
+        update();
+        setInterval(update, 1000);
+
+    </script>
+</body>
+</html>
